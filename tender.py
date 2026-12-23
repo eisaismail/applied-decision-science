@@ -8,12 +8,14 @@ from urllib.request import Request, urlopen
 
 # Selected fields transcribed from TED 740713-2026, lot 0001, section 5.1.12.
 EXAMPLE = """Deadline for requesting additional information: 06/11/2026 12:00:00 (UTC+01:00)
-Deadline for receipt of tenders: 20/11/2026 12:00:00 (UTC+01:00)"""
+Deadline for receipt of tenders: 20/11/2026 12:00:00 (UTC+01:00)
+740713-2026"""
 LABEL = "Deadline for receipt of tenders:"
 STAMP = r"(\d{2}/\d{2}/\d{4} \d{2}:\d{2}:\d{2} \(UTC[+-]\d{2}:\d{2}\))"
+NOTICE = re.compile(r"(?m)^\s*(\d{5,6}-\d{4})\s*$")
 
 
-def audit(text, proposal=None):
+def audit(text, proposal=None, expected_notice=None):
     lines = [(i, s.strip()) for i, s in enumerate(text.splitlines(), 1)
              if s.strip().startswith(LABEL)]
     if len(lines) != 1:
@@ -28,7 +30,13 @@ def audit(text, proposal=None):
         return {"status": "review", "reason": "invalid time"}
     if proposal is not None and proposal != match[1]:
         return {"status": "review", "reason": "model disagrees with source"}
-    return {"status": "matched", "iso": dt.isoformat(), "line": i, "quote": match[0]}
+    notices = set(NOTICE.findall(text))
+    if expected_notice is not None and notices != {expected_notice}:
+        return {"status": "review", "reason": "notice identity missing or inconsistent"}
+    result = {"status": "matched", "iso": dt.isoformat(), "line": i, "quote": match[0]}
+    if len(notices) == 1:
+        result["notice"] = notices.pop()
+    return result
 
 
 def propose(text, model):
