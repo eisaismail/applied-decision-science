@@ -21,7 +21,7 @@ The fpp2 elecdaily series covers Victoria, Australia in 2014. Each forecast uses
 
 [Irish marine consultancy tender 740713-2026](https://ted.europa.eu/en/notice/740713-2026/pdf), lot 0001, section 5.1.12, lists two deadlines. Clarification requests closed on 6 November. Bids closed on **20 November 2026 at 12:00 UTC+01:00**.
 
-[The verifier](tender.py) reads a selected English-language lot excerpt and reports the matching line, quotation and timestamp. Missing, invalid or duplicated fields require review. An optional local language model can propose a date. The verifier rejects mismatches. The example uses transcribed fields from one public notice. It cannot verify later amendments, authenticate a source or resolve multiple lots. Always consult the current official notice.
+[The verifier](tender.py) reads a selected English-language lot excerpt and reports the matching line, quotation and timestamp. Missing, invalid or duplicated fields require review. An optional local language model can propose a date. The verifier rejects mismatches. Tests use selected fields transcribed from six Irish notices published by TED. The fixtures for [224080-2025](https://ted.europa.eu/en/notice/224080-2025/pdfs#page=2) and [397569-2025](https://ted.europa.eu/en/notice/397569-2025/pdfs#page=2) cover the shorter `UTC+1` spelling. The verifier cannot verify later amendments, authenticate a source or resolve multiple lots. Always consult the current official notice.
 
 ## Reproduce
 
@@ -34,4 +34,4 @@ python demand.py
 python tender.py
 ```
 
-For offline replay use `python demand.py elecdaily.csv` with the linked CSV. For a selected lot use `python tender.py lot.txt`. Append an installed Ollama model name to try local extraction. The deterministic checks and historical replay were run offline with the source CSV. The model integration has not been benchmarked or run here.
+For offline replay use `python demand.py elecdaily.csv` with the linked CSV. For a selected lot, retain the TED publication number on its own line and run `python tender.py lot.txt --expected-notice 740713-2026` with the publication number from your source. Pass an installed Ollama model name after the excerpt filename to try local extraction. The deterministic checks and historical replay were run offline with the source CSV. The model integration has not been benchmarked or run here.
