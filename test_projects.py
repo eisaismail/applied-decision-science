@@ -1,3 +1,8 @@
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
 import unittest
 from demand import design
 from tender import EXAMPLE, audit
@@ -32,6 +37,43 @@ class Projects(unittest.TestCase):
         )
         mixed = EXAMPLE + "\n755520-2026"
         self.assertEqual(audit(mixed, expected_notice="740713-2026")["status"], "review")
+
+    def test_short_offsets_in_irish_ted_notices(self):
+        # TED, page 2 of each notice. Only the deadline fields are transcribed.
+        cases = [
+            ("224080-2025", "01/05/2025 10:00:00", "2025-05-01T10:00:00+01:00"),
+            ("397569-2025", "20/07/2025 00:00:00", "2025-07-20T00:00:00+01:00"),
+        ]
+        for notice, timestamp, expected in cases:
+            with self.subTest(notice=notice):
+                stamp = f"{timestamp} (UTC+1)"
+                quote = f"Deadline for receipt of tenders: {stamp}"
+                text = f"{quote} Central European Time,\nWestern European Summer Time\n{notice}"
+                result = audit(text, proposal=stamp, expected_notice=notice)
+                self.assertEqual(
+                    result,
+                    {"status": "matched", "iso": expected, "quote": quote,
+                     "line": 1, "notice": notice},
+                )
+
+    def test_invalid_offsets_require_review(self):
+        for offset in ["+24", "+01:60", "+1:30", ""]:
+            with self.subTest(offset=offset):
+                text = EXAMPLE.replace("(UTC+01:00)", f"(UTC{offset})")
+                self.assertEqual(audit(text, expected_notice="740713-2026")["status"], "review")
+
+    def test_cli_validates_the_expected_notice(self):
+        script = Path(__file__).with_name("tender.py")
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / "lot.txt"
+            source.write_text(EXAMPLE, encoding="utf-8")
+            for notice, expected in [("740713-2026", "matched"), ("755520-2026", "review")]:
+                with self.subTest(notice=notice):
+                    output = subprocess.check_output(
+                        [sys.executable, str(script), str(source), "--expected-notice", notice],
+                        text=True,
+                    )
+                    self.assertEqual(json.loads(output)["status"], expected)
 
     def test_ambiguous(self):
         for text in ["", EXAMPLE.splitlines()[0], EXAMPLE+"\n"+EXAMPLE,
